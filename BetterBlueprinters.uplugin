@@ -1,0 +1,33 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0",
+	"SemVersion": "1.0.0",
+	"GameVersion": ">=520140",
+	"FriendlyName": "Better Blueprinters",
+	"Description": "Blueprints can go wherever their buildings could go one at a time, so wall and beam blueprints fit on a Blueprint Designer's edge. Adds an optional buffer zone around the designer and loads smaller blueprints into bigger designers.",
+	"Category": "Modding",
+	"CreatedBy": "benvrakas",
+	"CreatedByURL": "https://github.com/benvrakas",
+	"DocsURL": "https://github.com/benvrakas/BetterBlueprinters",
+	"MarketplaceURL": "",
+	"SupportURL": "https://github.com/benvrakas/BetterBlueprinters/issues",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "BetterBlueprinters",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "SML",
+			"Enabled": true,
+			"SemVersion": "^3.12.1"
+		}
+	]
+}

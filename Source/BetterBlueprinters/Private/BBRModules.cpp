@@ -1,0 +1,30 @@
+#include "BBRModules.h"
+
+#include "BBRConfig.h"
+#include "BBRDesignerRules.h"
+#include "BBRRemoteCallObject.h"
+#include "BBRSubsystem.h"
+
+UBBRGameInstanceModule::UBBRGameInstanceModule()
+{
+	bRootModule = true;
+	ModConfigurations.Add(UBBRConfig::StaticClass());
+	RemoteCallObjects.Add(UBBRRemoteCallObject::StaticClass());
+}
+
+void UBBRGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
+{
+	// SML registers the configuration during initialization; its editor classes must be in place first.
+	if (Phase == ELifecyclePhase::INITIALIZATION)
+	{
+		UBBRConfig::UseSMLEditorClasses();
+		FBBRDesignerRules::InstallHooks();
+	}
+	Super::DispatchLifecycleEvent(Phase);
+}
+
+UBBRGameWorldModule::UBBRGameWorldModule()
+{
+	bRootModule = true;
+	ModSubsystems.Add(ABBRSubsystem::StaticClass());
+}

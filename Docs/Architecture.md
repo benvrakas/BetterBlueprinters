@@ -1,0 +1,70 @@
+# Better Blueprinters: how it works
+
+Game behaviour below was read from the shipped game DLL and PDB (game 1.2.5.1, SML 3.12.1).
+
+## The game's rules
+
+### Inside a designer
+`AFGBuildableBlueprintDesigner::IsLocationInsideDesigner` transforms the point into the designer's load frame
+(`GetOffsetTransform`: actor location + 100 cm up, actor rotation) and tests a box: |x| ≤ tilesX·400 + 10,
+|y| ≤ tilesY·400 + 10, −10 ≤ z ≤ tilesZ·800 + 10 (cm). Points on the edge count as inside.
+
+A building joins a designer by its own location: `AFGBlueprintSubsystem::IsLocationInsideABlueprintDesigner`
+loops over the designers and calls `IsLocationInsideDesigner`. Holograms call it in `PostHologramPlacement`;
+blueprint loading calls it for each building while reading the blueprint archive
+(`FBlueprintArchiveObjectTOCProxy::operator<<`). The designer saves the buildings that joined it.
+
+### Crossing the edge
+The designer has thin collision boxes on its edges. When a hologram's clearance overlaps one,
+`AFGHologram::GetConstructDisqualifierFromClearanceOverlap` reports "Partially overlapping Blueprint Designer"
+(`UFGCDIntersectingBlueprintDesigner`). `AFGHologram::ShouldIgnoreClearanceCheckForActor` skips the designer instead
+when the hologram's class allows edge placement (`mAllowEdgePlacementInDesignerEvenOnIntersect`) and its
+`CanIntersectWithDesigner` passes: the base version checks the hologram's transform with
+`IsTransformOnPerimeterOfDesigner`; beams and pillars override it.
+
+`AFGBlueprintHologram` has no edge flag and no override. A blueprint is checked as one block, so any blueprint that
+touches the edge is refused, even one made only of walls that are allowed there one by one.
+
+### Loading a blueprint into a designer
+`AFGBuildableBlueprintDesigner::LoadBlueprintIntoDesigner` runs on the client (checks, then
+`Server_LoadBlueprintInDesigner`) and again on the server, which loads. It requires the blueprint's header
+dimensions to equal the designer's `mDimensions` on all three axes; otherwise it returns
+`BDLR_IncorrectDimensions`, which the UI shows as "does not fit". The server then clears the designer, takes
+`GetOffsetTransform` as the origin and calls `AFGBlueprintSubsystem::LoadStoredBlueprint`. Buildings are stored
+relative to the centre of the designer they were saved in.
+
+The designer's load list (`Widget_BlueprintDesigner` → `BPW_BlueprintSelector` → `BPW_BlueprintMenu`) lists every
+blueprint; it does not filter by size.
+
+## The mod's rules
+
+One test decides everything: **a building belongs to a designer if its location is inside the designer box, widened
+by the buffer zone on the four sides and the top.**
+
+- `IsLocationInsideDesigner` hook: if the game says outside and the buffer zone is above 0, test the widened box.
+  Membership, blueprint loading and the beam and pillar edge checks follow automatically.
+- `AFGHologram::ShouldIgnoreClearanceCheckForActor` hook: if the game would not skip a designer, skip it when every
+  building the hologram places is inside that designer (plus buffer). For a blueprint hologram these are the roots in
+  `mBuildableToNewRoot`, one per building, placed where the building will be built. For other holograms it is the
+  hologram's location. Holograms with their own override (belts, pipes, lifts, tracks, wires) keep the game's rule.
+- `LoadBlueprintIntoDesigner` hook: for the duration of the call
+  - a blueprint that fits but is smaller sets the designer's `mDimensions` to the blueprint's, so the size check
+    passes and the inside test matches the loaded box; the real size is restored after the call;
+  - `GetOffsetTransform` adds half a tile (−400 cm) on each horizontal axis whose tile counts differ by an odd number,
+    so the loaded floor grid lines up with the designer's (a 4-tile blueprint centred in a 5-tile designer would
+    otherwise sit half a tile off);
+  - `IsLocationInsideABlueprintDesigner` returns this designer, so every loaded building joins it, including
+    buffer-zone buildings when the buffer has since been made smaller.
+
+Blueprints saved from a designer take the designer's dimensions, so a small blueprint saved again from a bigger
+designer becomes a blueprint of the bigger size.
+
+## Settings in multiplayer
+
+The buffer zone is a Mods menu setting. `ABBRSubsystem` (spawned on the server, replicated) carries the host's or
+server's value to every player, so previews and the server's checks agree. It re-reads the server's setting every
+second. On a dedicated server, an admin's change in their own Mods menu is sent with
+`UBBRRemoteCallObject::Server_SetBufferZone` two seconds after the last edit; the server checks `IsServerAdmin`,
+saves its configuration and announces the change in chat.
+
+The mod has to be on the server and on every player's game: the server checks construction and loads blueprints.
