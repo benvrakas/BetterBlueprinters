@@ -1,3 +1,9 @@
+# 1.0.1
+
+- The buffer zone is 8 m by default (was 0). Installations of 1.0.0 also switch to 8 m.
+- With "Detailed log" on, each designer edge decision now names the first building found outside the designer and
+  where it is relative to the designer.
+
 # 1.0.0
 
 - First release: blueprints can go on the Blueprint Designer edge wherever every building in them could; optional

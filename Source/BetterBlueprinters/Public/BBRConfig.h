@@ -15,8 +15,10 @@ public:
 
 	// Largest buffer zone, in meters.
 	static constexpr float MaxBufferZoneMeters = 32.0f;
+	// Buffer zone of a new installation, in meters.
+	static constexpr float DefaultBufferZoneMeters = 8.0f;
 
-	// This machine's buffer zone setting in meters, or 0 when the configuration isn't registered.
+	// This machine's buffer zone setting in meters, or the default when the configuration isn't registered.
 	static float ReadBufferZoneMeters(const UObject* WorldContext);
 	// Whether this machine's detailed log setting is on.
 	static bool ReadDetailedLogging(const UObject* WorldContext);

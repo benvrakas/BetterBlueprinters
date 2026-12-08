@@ -41,12 +41,14 @@ blueprint; it does not filter by size.
 One test decides everything: **a building belongs to a designer if its location is inside the designer box, widened
 by the buffer zone on the four sides and the top.**
 
-- `IsLocationInsideDesigner` hook: if the game says outside and the buffer zone is above 0, test the widened box.
+- `IsLocationInsideDesigner` hook: if the game says outside and the buffer zone (default 8 m) is above 0, test the
+  widened box.
   Membership, blueprint loading and the beam and pillar edge checks follow automatically.
 - `AFGHologram::ShouldIgnoreClearanceCheckForActor` hook: if the game would not skip a designer, skip it when every
   building the hologram places is inside that designer (plus buffer). For a blueprint hologram these are the roots in
   `mBuildableToNewRoot`, one per building, placed where the building will be built. For other holograms it is the
-  hologram's location. Holograms with their own override (belts, pipes, lifts, tracks, wires) keep the game's rule.
+  hologram's location. The game runs this check on worker threads (`CheckClearance` uses `ParallelFor` over the
+  overlaps), so the Detailed log decision log is guarded by a lock. Holograms with their own override (belts, pipes, lifts, tracks, wires) keep the game's rule.
 - `LoadBlueprintIntoDesigner` hook: for the duration of the call
   - a blueprint that fits but is smaller sets the designer's `mDimensions` to the blueprint's, so the size check
     passes and the inside test matches the loaded box; the real size is restored after the call;
@@ -61,7 +63,8 @@ designer becomes a blueprint of the bigger size.
 
 ## Settings in multiplayer
 
-The buffer zone is a Mods menu setting. `ABBRSubsystem` (spawned on the server, replicated) carries the host's or
+The buffer zone is a Mods menu setting (key `BufferZoneMeters`; 1.0.0 used `BufferZone` with a 0 m default, which
+is ignored now so existing installations get the 8 m default). `ABBRSubsystem` (spawned on the server, replicated) carries the host's or
 server's value to every player, so previews and the server's checks agree. It re-reads the server's setting every
 second. On a dedicated server, an admin's change in their own Mods menu is sent with
 `UBBRRemoteCallObject::Server_SetBufferZone` two seconds after the last edit; the server checks `IsServerAdmin`,

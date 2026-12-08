@@ -14,11 +14,12 @@ With this mod a blueprint follows the same rule as its pieces: it can go whereve
 centre inside the designer. Wall sets, railings, beam frames and pillar rows now snap onto the edge exactly like the
 single pieces.
 
-### Buffer zone (optional)
+### Buffer zone
 
-Set a **buffer zone** of up to 32 m in the mod's settings. Buildings whose centre is within that distance outside the
-designer (on the four sides or above it) count as inside: you can build them there, they become part of the designer,
-and they are **saved into the blueprint**. Leave it at 0 for the designer's normal size.
+Around each designer there is a **buffer zone**, 8 m by default (0 to 32 m in the mod's settings). Buildings whose
+centre is within that distance outside the designer (on the four sides or above it) count as inside: you can build
+them there, they become part of the designer, and they are **saved into the blueprint**. Set it to 0 for the
+designer's normal size.
 
 A blueprint saved with buffer-zone buildings is bigger than its designer, so give it room when you place it.
 

@@ -26,7 +26,9 @@ namespace
 	};
 	FLoadScope GLoadScope;
 
-	// Last logged edge decision, so the log gets one line per change instead of one per frame.
+	// Last logged edge decision, so the log gets one line per change instead of one per frame. The game checks
+	// clearance on worker threads.
+	FCriticalSection GLastDecisionLock;
 	TWeakObjectPtr<const AFGHologram> GLastHologram;
 	TWeakObjectPtr<const FDesigner> GLastDesigner;
 	int32 GLastOutside = -1;
@@ -46,25 +48,41 @@ namespace
 			&& Blueprint.X <= Designer.X && Blueprint.Y <= Designer.Y && Blueprint.Z <= Designer.Z;
 	}
 
-	void LogEdgeDecision(const AFGHologram* Hologram, const FDesigner* Designer, int32 Outside, int32 Total)
+	void LogEdgeDecision(const AFGHologram* Hologram, const FDesigner* Designer, int32 Outside, int32 Total, const FString& FirstOutside)
 	{
-		if (GLastHologram.Get() == Hologram && GLastDesigner.Get() == Designer && GLastOutside == Outside)
+		if (!UE_LOG_ACTIVE(LogBetterBlueprinters, Verbose))
 		{
 			return;
 		}
-		GLastHologram = Hologram;
-		GLastDesigner = Designer;
-		GLastOutside = Outside;
+		{
+			FScopeLock Lock(&GLastDecisionLock);
+			if (GLastHologram.Get() == Hologram && GLastDesigner.Get() == Designer && GLastOutside == Outside)
+			{
+				return;
+			}
+			GLastHologram = Hologram;
+			GLastDesigner = Designer;
+			GLastOutside = Outside;
+		}
+		const double BufferCm = ABBRSubsystem::GetBufferZoneCm(Designer);
+		const FIntVector& Tiles = Designer->mDimensions;
 		if (Outside == 0)
 		{
-			UE_LOG(LogBetterBlueprinters, Verbose, TEXT("%s may cross the edge of %s: all %d buildings inside (buffer %.0f cm)"),
-				*GetNameSafe(Hologram), *GetNameSafe(Designer), Total, ABBRSubsystem::GetBufferZoneCm(Designer));
+			UE_LOG(LogBetterBlueprinters, Verbose, TEXT("%s may cross the edge of %s (%dx%dx%d tiles): all %d buildings inside (buffer %.0f cm)"),
+				*GetNameSafe(Hologram), *GetNameSafe(Designer), Tiles.X, Tiles.Y, Tiles.Z, Total, BufferCm);
 		}
 		else
 		{
-			UE_LOG(LogBetterBlueprinters, Verbose, TEXT("%s stays refused at the edge of %s: %d of %d buildings outside (buffer %.0f cm)"),
-				*GetNameSafe(Hologram), *GetNameSafe(Designer), Outside, Total, ABBRSubsystem::GetBufferZoneCm(Designer));
+			UE_LOG(LogBetterBlueprinters, Verbose, TEXT("%s refused at the edge of %s (%dx%dx%d tiles): %d of %d buildings outside (buffer %.0f cm); first: %s"),
+				*GetNameSafe(Hologram), *GetNameSafe(Designer), Tiles.X, Tiles.Y, Tiles.Z, Outside, Total, BufferCm, *FirstOutside);
 		}
+	}
+
+	FString DescribeOutside(const UObject* Building, const FTransform& DesignerOffset, const FVector& Location)
+	{
+		const FVector Local = DesignerOffset.InverseTransformPositionNoScale(Location);
+		return FString::Printf(TEXT("%s at %s, designer-local %s"), *GetNameSafe(Building ? Building->GetClass() : nullptr),
+			*Location.ToCompactString(), *Local.ToCompactString());
 	}
 
 	bool bHooksInstalled = false;
@@ -80,7 +98,8 @@ bool FBBRDesignerRules::IsInside(const FDesigner* Designer, const FTransform& De
 	return FMath::Abs(Local.X) <= HalfX && FMath::Abs(Local.Y) <= HalfY && Local.Z >= -EdgeTolerance && Local.Z <= Top;
 }
 
-bool FBBRDesignerRules::MayCrossEdge(const AFGHologram* Hologram, const FDesigner* Designer, int32& OutOutside, int32& OutTotal)
+bool FBBRDesignerRules::MayCrossEdge(const AFGHologram* Hologram, const FDesigner* Designer, int32& OutOutside, int32& OutTotal,
+	FString& OutFirstOutside)
 {
 	OutOutside = 0;
 	OutTotal = 0;
@@ -94,21 +113,36 @@ bool FBBRDesignerRules::MayCrossEdge(const AFGHologram* Hologram, const FDesigne
 		{
 			++OutTotal;
 			const USceneComponent* Root = Pair.Value;
-			if (!Root || !IsInside(Designer, Offset, Root->GetComponentLocation(), BufferCm))
+			if (!Root)
 			{
-				++OutOutside;
+				if (OutOutside++ == 0)
+				{
+					OutFirstOutside = FString::Printf(TEXT("%s without a root"), *GetNameSafe(Pair.Key ? Pair.Key->GetClass() : nullptr));
+				}
+				continue;
+			}
+			const FVector Location = Root->GetComponentLocation();
+			if (!IsInside(Designer, Offset, Location, BufferCm) && OutOutside++ == 0)
+			{
+				OutFirstOutside = DescribeOutside(Pair.Key, Offset, Location);
 			}
 		}
 		// A blueprint hologram without its buildings can't be checked piece by piece.
 		if (OutTotal == 0)
 		{
 			OutOutside = 1;
+			OutFirstOutside = TEXT("no buildings in the blueprint hologram");
 		}
 		return OutOutside == 0;
 	}
 
 	OutTotal = 1;
-	OutOutside = IsInside(Designer, Offset, Hologram->GetActorLocation(), BufferCm) ? 0 : 1;
+	const FVector Location = Hologram->GetActorLocation();
+	if (!IsInside(Designer, Offset, Location, BufferCm))
+	{
+		OutOutside = 1;
+		OutFirstOutside = DescribeOutside(Hologram, Offset, Location);
+	}
 	return OutOutside == 0;
 }
 
@@ -155,8 +189,9 @@ void FBBRDesignerRules::InstallHooks()
 		}
 		int32 Outside = 0;
 		int32 Total = 0;
-		const bool bMayCross = MayCrossEdge(Self, Designer, Outside, Total);
-		LogEdgeDecision(Self, Designer, Outside, Total);
+		FString FirstOutside;
+		const bool bMayCross = MayCrossEdge(Self, Designer, Outside, Total, FirstOutside);
+		LogEdgeDecision(Self, Designer, Outside, Total, FirstOutside);
 		if (bMayCross)
 		{
 			Scope.Override(true);

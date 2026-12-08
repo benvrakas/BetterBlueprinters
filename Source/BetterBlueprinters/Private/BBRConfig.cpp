@@ -14,7 +14,7 @@
 
 namespace
 {
-	const TCHAR* BufferZoneKey = TEXT("BufferZone");
+	const TCHAR* BufferZoneKey = TEXT("BufferZoneMeters");
 	const TCHAR* DetailedLoggingKey = TEXT("DetailedLogging");
 	const TCHAR* SMLPropertyPath = TEXT("/SML/Interface/UI/Menu/Mods/ConfigProperties/");
 
@@ -85,14 +85,14 @@ UBBRConfig::UBBRConfig()
 
 	UConfigPropertyFloat* BufferZone = CreateDefaultSubobject<UConfigPropertyFloat>(TEXT("BufferZone"));
 	BufferZone->DisplayName = LOCTEXT("BufferZone", "Buffer zone (m)");
-	BufferZone->Tooltip = LOCTEXT("BufferZoneTip", "Extra space around each Blueprint Designer, in meters (0 to 32), on all four sides and above. Buildings whose center is in this zone count as inside the designer: they can be built there, they become part of the designer, and they are saved into the blueprint. 0 keeps the designer's own size. In multiplayer the host's or server's value applies; a dedicated server's admins can change it from their own Mods menu.");
-	BufferZone->DefaultValue = 0.0f;
-	BufferZone->Value = 0.0f;
+	BufferZone->Tooltip = LOCTEXT("BufferZoneTip", "Extra space around each Blueprint Designer, in meters (0 to 32, default 8), on all four sides and above. Buildings whose center is in this zone count as inside the designer: they can be built there, they become part of the designer, and they are saved into the blueprint. 0 keeps the designer's own size. In multiplayer the host's or server's value applies; a dedicated server's admins can change it from their own Mods menu.");
+	BufferZone->DefaultValue = UBBRConfig::DefaultBufferZoneMeters;
+	BufferZone->Value = UBBRConfig::DefaultBufferZoneMeters;
 	RootSection->SectionProperties.Add(BufferZoneKey, BufferZone);
 
 	UConfigPropertyBool* DetailedLogging = CreateDefaultSubobject<UConfigPropertyBool>(TEXT("DetailedLogging"));
 	DetailedLogging->DisplayName = LOCTEXT("DetailedLogging", "Detailed log");
-	DetailedLogging->Tooltip = LOCTEXT("DetailedLoggingTip", "Write each designer edge and load decision to FactoryGame.log. Useful for bug reports.");
+	DetailedLogging->Tooltip = LOCTEXT("DetailedLoggingTip", "Write each designer edge decision to FactoryGame.log: which building was outside the designer and where. Useful for bug reports.");
 	DetailedLogging->DefaultValue = false;
 	DetailedLogging->Value = false;
 	RootSection->SectionProperties.Add(DetailedLoggingKey, DetailedLogging);
@@ -101,7 +101,7 @@ UBBRConfig::UBBRConfig()
 float UBBRConfig::ReadBufferZoneMeters(const UObject* WorldContext)
 {
 	const UConfigPropertyFloat* BufferZone = FindProperty<UConfigPropertyFloat>(WorldContext, BufferZoneKey);
-	return BufferZone ? FMath::Clamp(BufferZone->Value, 0.0f, MaxBufferZoneMeters) : 0.0f;
+	return BufferZone ? FMath::Clamp(BufferZone->Value, 0.0f, MaxBufferZoneMeters) : DefaultBufferZoneMeters;
 }
 
 bool UBBRConfig::ReadDetailedLogging(const UObject* WorldContext)

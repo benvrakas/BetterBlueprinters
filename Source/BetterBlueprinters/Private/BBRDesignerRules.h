@@ -16,5 +16,7 @@ public:
 	static bool IsInside(const AFGBuildableBlueprintDesigner* Designer, const FTransform& DesignerOffset, const FVector& Location, double BufferCm);
 
 	// Whether Hologram may overlap Designer's edge: every building it places is inside the designer plus buffer zone.
-	static bool MayCrossEdge(const AFGHologram* Hologram, const AFGBuildableBlueprintDesigner* Designer, int32& OutOutside, int32& OutTotal);
+	// OutFirstOutside describes the first building found outside, for the log.
+	static bool MayCrossEdge(const AFGHologram* Hologram, const AFGBuildableBlueprintDesigner* Designer, int32& OutOutside, int32& OutTotal,
+		FString& OutFirstOutside);
 };
