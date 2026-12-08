@@ -1,3 +1,9 @@
+# 1.1.0
+
+- Scaled buildings (Infinite Nudge) keep their scale in blueprints: when saved, in the hologram, when built and when
+  loaded into a designer. Blueprints saved before 1.1.0 never stored the scale, so their buildings stay at normal
+  size.
+
 # 1.0.1
 
 - The buffer zone is 8 m by default (was 0). Installations of 1.0.0 also switch to 8 m.

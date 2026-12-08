@@ -36,6 +36,23 @@ relative to the centre of the designer they were saved in.
 The designer's load list (`Widget_BlueprintDesigner` → `BPW_BlueprintSelector` → `BPW_BlueprintMenu`) lists every
 blueprint; it does not filter by size.
 
+### Building scale in blueprints
+A blueprint file is written and read with `FBlueprintArchiveObjectTOCProxy::operator<<(UObject*&)`, once per object.
+An actor's record is a `uint32` actor flag (1) followed by `FActorSaveHeader::Serialize`: the object header (class
+and path strings, flags), `NeedTransform`, the transform as `FTransform3f` (rotation 4 floats, translation 3, scale
+3) and `WasPlacedInLevel` (`uint32`). So the scale is the 12 bytes before the last 4 of the record.
+
+- Saving (`AFGBlueprintSubsystem::WriteBlueprintToArchive`, a `FMemoryWriter` with no name, reported as
+  `FMemoryWriter4`): the proxy stores the root component's location and rotation relative to the designer, and the
+  scale as the constant (1,1,1) (`GlobalVectorConstants::Float1110`), whatever the building's scale is.
+- Loading (`LoadStoredBlueprint`, a `FMemoryReader`; used for the blueprint hologram's preview world, for building a
+  placed blueprint and for loading into a designer): the proxy spawns each actor deferred with the stored location
+  and rotation (rebased on the load origin) and again scale (1,1,1), then calls `AActor::FinishSpawning` with that
+  transform. The stored scale is only read for an actor that already exists (`SetActorTransform`).
+
+Normal save games keep a building's scale; only blueprints drop it. Infinite Nudge scales a building by scaling its
+hologram actor, which the building inherits.
+
 ## The mod's rules
 
 One test decides everything: **a building belongs to a designer if its location is inside the designer box, widened
@@ -60,6 +77,20 @@ by the buffer zone on the four sides and the top.**
 
 Blueprints saved from a designer take the designer's dimensions, so a small blueprint saved again from a bigger
 designer becomes a blueprint of the bigger size.
+
+Building scale (`BBRBlueprintScale.cpp`): **a blueprint building keeps the scale it had in the designer.**
+
+- `operator<<` is hooked directly with `FNativeHookManagerInternal::RegisterHookFunction` (SML's `TCallScope`
+  can't hold a reference return type), resolving the virtual call with a sample proxy over an empty writer.
+- Saving an actor whose scale isn't (1,1,1): after the game writes the record, the hook checks that the record
+  starts with actor flag 1 and that the scale bytes are exactly 1.0f ×3, then writes the building's scale there.
+  Any other layout or archive is left alone and logged as a warning. Unscaled blueprints are byte-for-byte unchanged,
+  and the game without the mod reads a scaled blueprint as before (unscaled).
+- Loading: before the game reads a record, the hook reads the actor flag and `FActorSaveHeader` itself and seeks
+  back. A scale other than (1,1,1) is kept for the next `AActor::FinishSpawning` on that thread, which is the
+  spawned actor's own (deferred spawning registers no other actor in between); that call gets the scale multiplied
+  in. Construction then builds the actor at its scale. The pending scale is dropped when the record is done, so an
+  actor found instead of spawned doesn't pass it on.
 
 ## Settings in multiplayer
 

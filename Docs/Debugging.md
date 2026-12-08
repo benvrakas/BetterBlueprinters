@@ -10,6 +10,14 @@ server: `FactoryGame/Saved/Logs/FactoryGame.log`).
 - `Load <blueprint> (XxYxZ tiles) into <designer> (XxYxZ tiles, server|client): result R`: every blueprint load.
   R is `EBlueprintDesignerLoadResult` (0 success, 2 cannot afford, 4 missing recipes, 5 does not fit).
   `smaller blueprint, origin shift (X, Y, Z)` marks a smaller blueprint and the grid shift used.
+- `Blueprint building scale hooks installed` at startup.
+- `Saved blueprint <name> with N scaled buildings`: a save that kept scaled buildings (server, or host).
+- `Loaded <blueprint> for the hologram|into a designer|into the world: N of M buildings scaled`: a load that gave N
+  buildings their saved scale. The hologram preview loads on the placing player's game, building and designer loads
+  on the server.
+- Warnings `Blueprint save uses archive ...`, `Blueprint load uses archive ...` or `Blueprint actor record has an
+  unexpected layout ...`: the game's blueprint format changed; scale is left out instead of written in the wrong
+  place.
 
 Turn on **Detailed log** in the mod's settings (on a dedicated server: `"DetailedLogging": true` in
 `FactoryGame/Configs/BetterBlueprinters.cfg`, read at server start) to log each edge decision, once per change of
@@ -23,6 +31,9 @@ the server when building, so look in both logs:
 
 A blueprint hologram with 0 buildings means its building list was empty on that machine; it stays refused.
 
+Detailed log also adds `Saved <building> with scale (X, Y, Z)` and `Spawned <building> with scale (X, Y, Z)` for each
+scaled building.
+
 ## In-game checks
 
 - Wall blueprint centred on a designer edge: green, builds, saves; loading it back puts the walls on the edge.
@@ -31,3 +42,6 @@ A blueprint hologram with 0 buildings means its building list was empty on that 
   the saved blueprint.
 - Mk.1 blueprint into a Mk.2 and a Mk.3 designer: loads on the floor grid; save; the blueprint becomes the bigger size.
 - A blueprint bigger than the designer: still "does not fit".
+- Infinite Nudge: scale a foundation, a wall and a machine in a designer (one uniform, one on a single axis); save the
+  blueprint. Its hologram shows them scaled; built, they keep the scale (also after a save and reload of the game);
+  loaded back into a designer, too. An unscaled blueprint behaves as before.

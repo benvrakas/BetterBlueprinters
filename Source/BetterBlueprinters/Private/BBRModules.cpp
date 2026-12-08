@@ -1,5 +1,6 @@
 #include "BBRModules.h"
 
+#include "BBRBlueprintScale.h"
 #include "BBRConfig.h"
 #include "BBRDesignerRules.h"
 #include "BBRRemoteCallObject.h"
@@ -19,6 +20,7 @@ void UBBRGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 	{
 		UBBRConfig::UseSMLEditorClasses();
 		FBBRDesignerRules::InstallHooks();
+		FBBRBlueprintScale::InstallHooks();
 	}
 	Super::DispatchLifecycleEvent(Phase);
 }

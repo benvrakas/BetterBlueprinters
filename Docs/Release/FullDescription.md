@@ -29,6 +29,13 @@ Load any blueprint that fits into a bigger designer, for example a Mk.1 blueprin
 loads centred and lined up with the designer's floor grid. Saving it from the bigger designer makes it a blueprint of
 that bigger size. Blueprints bigger than the designer still don't fit.
 
+### Scaled buildings keep their scale
+
+Buildings you scaled with **Infinite Nudge** (or another mod that scales buildings) keep their size in a blueprint:
+in the saved file, in the hologram, when you build it and when you load it back into a designer. The game on its own
+saves every blueprint building at normal size. Blueprints without scaled buildings are saved exactly as before, and
+a scaled blueprint still loads without this mod, just at normal size.
+
 ### Multiplayer
 
 Install it on the host or dedicated server and on every player's game. The host's or server's buffer zone applies to

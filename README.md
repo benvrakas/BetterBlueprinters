@@ -6,6 +6,7 @@ Satisfactory mod (SML) for the Blueprint Designer:
   pillars fits on the designer's edge like the single pieces do.
 - Optional buffer zone around each designer: buildings in it count as inside and are saved into the blueprint.
 - Blueprints smaller than the designer load into it, lined up with its floor grid.
+- Scaled buildings (Infinite Nudge) keep their scale in blueprints.
 
 - How it works and the reverse-engineered game behaviour: [Docs/Architecture.md](Docs/Architecture.md)
 - Logs: [Docs/Debugging.md](Docs/Debugging.md)
