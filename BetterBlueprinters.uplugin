@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "1.1.0",
-	"SemVersion": "1.1.0",
+	"VersionName": "1.1.1",
+	"SemVersion": "1.1.1",
 	"GameVersion": ">=520140",
 	"FriendlyName": "Better Blueprinters",
 	"Description": "Blueprints can go wherever their buildings could go one at a time, so wall and beam blueprints fit on a Blueprint Designer's edge. Adds a buffer zone around the designer and loads smaller blueprints into bigger designers.",

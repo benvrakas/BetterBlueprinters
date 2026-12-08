@@ -177,11 +177,12 @@ void FBBRBlueprintScale::InstallHooks()
 	bScaleHooksInstalled = true;
 
 	// Every object of a blueprint passes through this when it is saved or loaded. The SML hook macros can't hook a
-	// function returning a reference, so the hook is registered directly; the instance resolves the virtual call.
+	// function returning a reference, so the hook is registered directly; the instance resolves the virtual call. Its
+	// archive is a reader: the constructor asks it for the save version, which asserts on an archive that saves.
 	{
-		TArray<uint8> SampleBytes;
-		FMemoryWriter SampleWriter(SampleBytes);
-		FTOCProxy Sample(SampleWriter, nullptr, FTransform::Identity);
+		const TArray<uint8> SampleBytes;
+		FMemoryReader SampleReader(SampleBytes);
+		FTOCProxy Sample(SampleReader, nullptr, FTransform::Identity);
 		const FMemberFunctionPointer Method = ConvertFunctionPointer(static_cast<FTOCSerializeMethod>(&FTOCProxy::operator<<));
 		FNativeHookManagerInternal::RegisterHookFunction(TEXT("FBlueprintArchiveObjectTOCProxy::operator<<"), Method, &Sample,
 			reinterpret_cast<void*>(&SerializeRecord), reinterpret_cast<void**>(&GOriginalSerialize));

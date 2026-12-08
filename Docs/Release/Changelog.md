@@ -1,3 +1,7 @@
+# 1.1.1
+
+- Fixed a crash at game start in 1.1.0 (client and server).
+
 # 1.1.0
 
 - Scaled buildings (Infinite Nudge) keep their scale in blueprints: when saved, in the hologram, when built and when
