@@ -10,7 +10,7 @@ BetterBlueprinters
 
 # SHORT DESCRIPTION
 
-Blueprint Designer fixes: wall and beam blueprints fit on the designer edge, optional buffer zone, smaller blueprints load into bigger designers.
+Blueprint Designer fixes: wall blueprints fit on its edge, an 8 m buffer zone, smaller blueprints load into bigger designers.
 
 # FULL DESCRIPTION
 

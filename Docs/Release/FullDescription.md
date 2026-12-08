@@ -11,8 +11,8 @@ out. A **blueprint** of them could not: the game checks a blueprint as one block
 turned red.
 
 With this mod a blueprint follows the same rule as its pieces: it can go wherever **every building in it** has its
-centre inside the designer. Wall sets, railings, beam frames and pillar rows now snap onto the edge exactly like the
-single pieces.
+centre inside the designer (plus the buffer zone below). Wall sets, railings, beam frames and pillar rows can now sit
+on the edge like the single pieces.
 
 ### Buffer zone
 
