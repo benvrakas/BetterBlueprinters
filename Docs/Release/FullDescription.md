@@ -44,6 +44,12 @@ With this mod a diagonal beam counts for the blueprint's box by its **centre lin
 Straight beams count in full as before. This applies to blueprints placed after installing; ones already built keep
 their box.
 
+### Water extractors in blueprints
+
+Water extractors can be built in a Blueprint Designer, on its floor like any other machine, and saved into
+blueprints. Out in the world the blueprint follows the hand-placement rule: it turns red unless **every** water
+extractor in it sits over water that is deep enough. Once built, the extractors pump the water below them.
+
 ### Multiplayer
 
 Install it on the host or dedicated server and on every player's game. The host's or server's buffer zone applies to

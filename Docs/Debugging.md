@@ -19,6 +19,7 @@ server: `FactoryGame/Saved/Logs/FactoryGame.log`).
 - `Blueprint <name> bounds: N diagonal beam boxes counted by centre line, AxBxC cm -> DxExF cm`: the hologram's box
   was changed (placing player's game and server). Warnings `... game bounds kept` name why the game's box was kept
   (clearance boxes don't match the buildings, or the game's rounding changed). Detailed log adds the old and new box.
+- `Water extractor hooks installed` at startup.
 - Warnings `Blueprint save uses archive ...`, `Blueprint load uses archive ...` or `Blueprint actor record has an
   unexpected layout ...`: the game's blueprint format changed; scale is left out instead of written in the wrong
   place.
@@ -37,6 +38,10 @@ A blueprint hologram with 0 buildings means its building list was empty on that 
 
 Detailed log also adds `Saved <building> with scale (X, Y, Z)` and `Spawned <building> with scale (X, Y, Z)` for each
 scaled building.
+Detailed log also adds, for blueprints with water extractors, `Blueprint <name>: all N water extractors over deep
+enough water` or `Blueprint <name>: K of N water extractors refused; first: no water below <location>` / `... first:
+<class> within the minimum depth below <location>` (once per change), and `Built <extractor> without water (Blueprint
+Designer)` for each water extractor built in a designer.
 
 ## In-game checks
 
@@ -52,3 +57,6 @@ scaled building.
 - Diagonal beams: walls with a diagonal beam whose centre line ends on the wall top and whose corner sticks out; save
   it. The blueprint's box ends at the wall top and sides, and the next copy snaps against it with the walls touching.
   A blueprint with only straight beams has the same box as without the mod.
+- Water extractors: build one on a designer floor (green, builds, no crash); save the blueprint. Its hologram is red
+  over land ("requires deep water") and in shallow water ("not deep enough"), green where a hand-placed extractor would
+  be green; built there, the extractors pump water. Loading the blueprint back into a designer works.

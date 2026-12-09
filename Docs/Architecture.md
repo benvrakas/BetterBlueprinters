@@ -72,6 +72,26 @@ A beam's clearance box (`AFGBuildableBeam::GetBeamClearanceData`) is its class b
 length / `mLength`: a beam runs along its clearance box's Z axis. A beam built in diagonal mode therefore has a
 clearance box whose corners reach past the line the beam follows.
 
+### Water extractors
+- `AFGHologram::SpawnHologramFromRecipe` sets `mCanBePlacedInBlueprintDesigner` on every new hologram: false when the
+  recipe's building is a child of a class in `AFGBlueprintSubsystem::mBlacklistedDesignerBuildables` (nothing else
+  reads that list). `AFGHologram::PostHologramPlacement` adds `UFGCDNotAllowedInBlueprint` inside a designer when the
+  flag is false.
+- `AFGWaterPumpHologram::PostHologramPlacement` traces down from the hologram for water (an
+  `IFGExtractableResourceInterface` actor) and snaps the hologram to it.
+- `AFGWaterPumpHologram::CheckValidPlacement`: `AFGBuildableHologram::CheckValidPlacement`, then
+  `AFGResourceExtractorHologram::CheckResourcesAvailable` (no snapped water: the extractor's "needs resource"
+  disqualifier) and, with water, `CheckMinimumDepth`: a box sweep (half size a quarter of the clearance size, at least
+  10 cm; 10 cm high) on `ECC_WorldStatic` from location + `mDepthTraceOriginOffset` down `mMinimumDepthForPlacement`;
+  any hit that is not a river and not the water's class adds `UFGCDResourceIsTooShallow`.
+- `AFGResourceExtractorHologram::ConfigureActor` `check`s that a resource is snapped (fatal in the shipped game).
+- A built water extractor without water (`mTryFindMissingResource` is set for water extractors) looks for it in
+  `AFGBuildableResourceExtractorBase::BeginPlay` (authority) with `AFGBuildableWaterPump::TryFindMissingResource`: a
+  line trace by object type, initial overlaps only, from location + `mDepthTraceOriginOffset` down
+  `mMinimumDepthForPlacement` + 100 cm; the first unoccupied resource the extractor allows is used. Blueprint-built
+  extractors are spawned from the blueprint, not from a hologram, so they always take this path.
+- `AFGBlueprintHologram` has no own `CheckValidPlacement`; its `PostHologramPlacement` sets the designer it is in.
+
 ## The mod's rules
 
 One test decides everything: **a building belongs to a designer if its location is inside the designer box, widened
@@ -122,6 +142,20 @@ Blueprint bounds (`BBRBlueprintBounds.cpp`): **a diagonal beam counts for the bl
 - Beams along an axis keep their full box (a beam lying on top of a wall row would otherwise make tiles overlap by
   half a beam). Clearance checks are unchanged; only the box used for size, snapping and spacing changes.
 - Blueprint proxies placed before keep the bounds they were built with.
+
+Water extractors (`BBRWaterExtractors.cpp`): **in a designer a water extractor is a machine on the floor; a blueprint
+with water extractors is placed only where each of them could be placed by hand.**
+
+- After `SpawnHologramFromRecipe`, a water extractor hologram gets `mCanBePlacedInBlueprintDesigner` = true.
+- Water extractor hologram inside a designer (location test of `IsLocationInsideABlueprintDesigner`, the game's own,
+  buffer zone included): `PostHologramPlacement` runs only `AFGBuildableHologram`'s (no snapping down to water under
+  the designer, snapped water cleared); `CheckValidPlacement` runs only `AFGBuildableHologram`'s.
+- `ConfigureActor` of a water extractor hologram without snapped water runs only `AFGBuildableHologram`'s, so building
+  one in a designer doesn't hit the game's check. With water it is unchanged.
+- After `AFGBlueprintHologram::PostHologramPlacement`, outside designers: for each water extractor in
+  `mBuildableToNewRoot`, at its root's world transform, the game's `TryFindMissingResource` trace must find water
+  (else `UFGCDNeedsWaterVolume`) and the `CheckMinimumDepth` sweep must be clear (else `UFGCDResourceIsTooShallow`).
+  The built extractor then finds the same water in BeginPlay.
 
 ## Settings in multiplayer
 

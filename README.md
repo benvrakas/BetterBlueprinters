@@ -8,6 +8,7 @@ Satisfactory mod (SML) for the Blueprint Designer:
 - Blueprints smaller than the designer load into it, lined up with its floor grid.
 - Scaled buildings (Infinite Nudge) keep their scale in blueprints.
 - Diagonal beams count for a blueprint's box by their centre line, so tiled blueprints meet without gaps.
+- Water extractors can be built in designers; their blueprints need deep enough water under every extractor.
 
 - How it works and the reverse-engineered game behaviour: [Docs/Architecture.md](Docs/Architecture.md)
 - Logs: [Docs/Debugging.md](Docs/Debugging.md)

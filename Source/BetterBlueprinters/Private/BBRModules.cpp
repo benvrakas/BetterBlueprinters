@@ -6,6 +6,7 @@
 #include "BBRDesignerRules.h"
 #include "BBRRemoteCallObject.h"
 #include "BBRSubsystem.h"
+#include "BBRWaterExtractors.h"
 
 UBBRGameInstanceModule::UBBRGameInstanceModule()
 {
@@ -23,6 +24,7 @@ void UBBRGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 		FBBRDesignerRules::InstallHooks();
 		FBBRBlueprintScale::InstallHooks();
 		FBBRBlueprintBounds::InstallHooks();
+		FBBRWaterExtractors::InstallHooks();
 	}
 	Super::DispatchLifecycleEvent(Phase);
 }

@@ -1,3 +1,9 @@
+# 1.3.0
+
+- Water extractors can be built in Blueprint Designers and saved into blueprints. A blueprint with water extractors can
+  only be placed where every extractor in it is over deep enough water, the same rule as placing one by hand; built,
+  they pump the water below them.
+
 # 1.2.0
 
 - Diagonal beams count for a blueprint's box by their centre line instead of their full width, so tiled blueprints
