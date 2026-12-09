@@ -72,6 +72,10 @@ A beam's clearance box (`AFGBuildableBeam::GetBeamClearanceData`) is its class b
 length / `mLength`: a beam runs along its clearance box's Z axis. A beam built in diagonal mode therefore has a
 clearance box whose corners reach past the line the beam follows.
 
+Holograms whose C++ constructor sets `mAllowEdgePlacementInDesignerEvenOnIntersect`: walls, foundations (ramps and
+roofs are foundations), conveyor belts, poles (conveyor, power, pipeline), beams, pillars, walkways. Of the 96 vanilla
+`Holo_*` assets only `Holo_BeamConnector` and `Holo_Beam_Support` change it.
+
 ### Water extractors
 - `AFGHologram::SpawnHologramFromRecipe` sets `mCanBePlacedInBlueprintDesigner` on every new hologram: false when the
   recipe's building is a child of a class in `AFGBlueprintSubsystem::mBlacklistedDesignerBuildables` (nothing else
@@ -131,16 +135,21 @@ Building scale (`BBRBlueprintScale.cpp`): **a blueprint building keeps the scale
   in. Construction then builds the actor at its scale. The pending scale is dropped when the record is done, so an
   actor found instead of spawned doesn't pass it on.
 
-Blueprint bounds (`BBRBlueprintBounds.cpp`): **a diagonal beam counts for the blueprint's box by its centre line.**
+Blueprint bounds (`BBRBlueprintBounds.cpp`): **an architectural piece the game lets sit centred on a designer edge
+counts for the blueprint's box by its centre line.**
 
+- Edge piece: the building's `mHologramClass` default object has `mAllowEdgePlacementInDesignerEvenOnIntersect`
+  (the flag the game's edge check reads), except walls, foundations, conveyor belts and poles. In vanilla that leaves
+  beams, pillars and walkways; modded pieces with the flag are included.
 - Hook before `AlignBuildableRootWithBounds`: gets the clearance data of each blueprint-world building again to know
-  which `mClearanceData` entries are beams. A beam entry whose box Z axis, in hologram space, is off every axis
-  (largest component below 0.9999) is diagonal; its centre line (the box's Z axis through the box centre) goes into
-  the union instead of its box. All other entries go in as boxes, and the game's rounding is applied.
+  which `mClearanceData` entries are edge pieces. Each such entry goes into the union as its centre line: the box's
+  longest local axis through the box centre (Z on a tie), in hologram space. All directions across the line count as
+  0, including height. All other entries go in as boxes, and the game's rounding is applied.
 - Self-check first: the union of all boxes with the same rounding must equal the game's `mLocalBounds`, and the entry
   count must equal the buildings' total; otherwise the game's bounds stay and a warning is logged.
-- Beams along an axis keep their full box (a beam lying on top of a wall row would otherwise make tiles overlap by
-  half a beam). Clearance checks are unchanged; only the box used for size, snapping and spacing changes.
+- Edge pieces on a tile line are shared lines: the next copy puts its own piece in the same spot (the user's choice;
+  patterns are made tileable by the player). A flat beam on top of a blueprint sticks out above the box by half its
+  thickness. Clearance checks are unchanged; only the box used for size, snapping and spacing changes.
 - Blueprint proxies placed before keep the bounds they were built with.
 
 Water extractors (`BBRWaterExtractors.cpp`): **in a designer a water extractor is a machine on the floor; a blueprint

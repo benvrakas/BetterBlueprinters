@@ -1,3 +1,9 @@
+# 1.4.0
+
+- Pillars, walkways and straight beams now count for a blueprint's box by their centre line too (1.2.0 did this for
+  diagonal beams only), in every direction. Walls, foundations, belts, poles and machines count in full as before.
+  Pieces centred on a tile line are shared with the next copy.
+
 # 1.3.0
 
 - Water extractors can be built in Blueprint Designers and saved into blueprints. A blueprint with water extractors can

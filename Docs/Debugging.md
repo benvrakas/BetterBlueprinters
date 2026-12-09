@@ -16,7 +16,7 @@ server: `FactoryGame/Saved/Logs/FactoryGame.log`).
   buildings their saved scale. The hologram preview loads on the placing player's game, building and designer loads
   on the server.
 - `Blueprint bounds hooks installed` at startup.
-- `Blueprint <name> bounds: N diagonal beam boxes counted by centre line, AxBxC cm -> DxExF cm`: the hologram's box
+- `Blueprint <name> bounds: N edge-piece boxes counted by centre line, AxBxC cm -> DxExF cm`: the hologram's box
   was changed (placing player's game and server). Warnings `... game bounds kept` name why the game's box was kept
   (clearance boxes don't match the buildings, or the game's rounding changed). Detailed log adds the old and new box.
 - `Water extractor hooks installed` at startup.
@@ -54,9 +54,10 @@ Designer)` for each water extractor built in a designer.
 - Infinite Nudge: scale a foundation, a wall and a machine in a designer (one uniform, one on a single axis); save the
   blueprint. Its hologram shows them scaled; built, they keep the scale (also after a save and reload of the game);
   loaded back into a designer, too. An unscaled blueprint behaves as before.
-- Diagonal beams: walls with a diagonal beam whose centre line ends on the wall top and whose corner sticks out; save
+- Edge pieces: walls with a diagonal beam whose centre line ends on the wall top and whose corner sticks out; save
   it. The blueprint's box ends at the wall top and sides, and the next copy snaps against it with the walls touching.
-  A blueprint with only straight beams has the same box as without the mod.
+  A pillar row or walkway along a tile edge: the box edge runs through their centres. A wall-only, foundation-only or
+  machine-only blueprint has the same box as without the mod.
 - Water extractors: build one on a designer floor (green, builds, no crash); save the blueprint. Its hologram is red
   over land ("requires deep water") and in shallow water ("not deep enough"), green where a hand-placed extractor would
   be green; built there, the extractors pump water. Loading the blueprint back into a designer works.

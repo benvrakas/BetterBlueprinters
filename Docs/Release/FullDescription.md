@@ -36,13 +36,16 @@ in the saved file, in the hologram, when you build it and when you load it back 
 saves every blueprint building at normal size. Blueprints without scaled buildings are saved exactly as before, and
 a scaled blueprint still loads without this mod, just at normal size.
 
-### Diagonal beams don't widen the blueprint
+### Edge pieces don't widen the blueprint
 
-A beam built in diagonal mode has square corners that stick past the line it follows, for example past the top of the
-walls it braces. The game made the blueprint's box big enough for those corners, so tiled copies snapped with a gap.
-With this mod a diagonal beam counts for the blueprint's box by its **centre line**, so walls in tiled copies meet.
-Straight beams count in full as before. This applies to blueprints placed after installing; ones already built keep
-their box.
+Beams, pillars and walkways can stand centred on a designer's edge, but the game made the blueprint's box big enough
+for their full width, and for the square corners of diagonal beams that stick past the walls they brace. Tiled copies
+snapped with a gap. With this mod these pieces count for the blueprint's box by their **centre line**, so walls in
+tiled copies meet. Walls, foundations, belts, poles and machines count in full as before.
+
+A piece centred on a tile line is shared with the next copy, which places its own piece in the same spot, so build
+edge pieces on one side of a tiling pattern only. This applies to blueprints placed after installing; ones already
+built keep their box.
 
 ### Water extractors in blueprints
 

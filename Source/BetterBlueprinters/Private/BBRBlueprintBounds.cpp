@@ -3,7 +3,10 @@
 #include "BetterBlueprinters.h"
 #include "Buildables/FGBuildable.h"
 #include "FGBlueprintSubsystem.h"
-#include "FGBuildableBeam.h"
+#include "Buildables/FGBuildableConveyorBelt.h"
+#include "Buildables/FGBuildableFoundation.h"
+#include "Buildables/FGBuildablePoleBase.h"
+#include "Buildables/FGBuildableWall.h"
 #include "FGClearanceData.h"
 #include "Hologram/FGBlueprintHologram.h"
 #include "Patching/NativeHookManager.h"
@@ -18,10 +21,12 @@ namespace
 		{
 			return Hologram->*(&FBoundsAccess::mClearanceData);
 		}
+		static bool AllowsEdgePlacement(const AFGHologram* Hologram)
+		{
+			return Hologram->*(&FBoundsAccess::mAllowEdgePlacementInDesignerEvenOnIntersect);
+		}
 	};
 
-	// A beam axis whose largest component is below this is diagonal (about 0.8 degrees off every blueprint axis).
-	constexpr double AxisAlignedDot = 0.9999;
 	// Bounds closer than this (cm) count as the same.
 	constexpr double SameBoundsCm = 0.01;
 
@@ -53,21 +58,33 @@ namespace
 		return A.Min.Equals(B.Min, SameBoundsCm) && A.Max.Equals(B.Max, SameBoundsCm);
 	}
 
-	// Centre line of a beam's clearance box in hologram space: beams run along the box's local Z.
-	void BeamCentreLine(const FFGClearanceData& Entry, FVector& OutStart, FVector& OutEnd)
+	// An architectural piece the game lets sit centred on a designer edge: its hologram class allows edge placement
+	// (the flag ShouldIgnoreClearanceCheckForActor reads). Walls and foundations (ramps too) are the tile itself, and
+	// belts and poles aren't architecture, so they keep their full box.
+	bool IsCentredEdgePiece(const AFGBuildable* Buildable)
 	{
-		const FVector Centre = Entry.ClearanceBox.GetCenter();
-		OutStart = Entry.RelativeTransform.TransformPosition(FVector(Centre.X, Centre.Y, Entry.ClearanceBox.Min.Z));
-		OutEnd = Entry.RelativeTransform.TransformPosition(FVector(Centre.X, Centre.Y, Entry.ClearanceBox.Max.Z));
+		const AFGHologram* HologramDefaults = Buildable->mHologramClass ? Buildable->mHologramClass->GetDefaultObject<AFGHologram>() : nullptr;
+		return HologramDefaults && FBoundsAccess::AllowsEdgePlacement(HologramDefaults)
+			&& !Buildable->IsA<AFGBuildableWall>() && !Buildable->IsA<AFGBuildableFoundation>()
+			&& !Buildable->IsA<AFGBuildableConveyorBelt>() && !Buildable->IsA<AFGBuildablePoleBase>();
 	}
 
-	bool IsDiagonal(const FVector& Start, const FVector& End)
+	// Centre line of a clearance box in hologram space, along the box's longest local axis (Z on a tie: beams run
+	// along Z, pillars stand on it).
+	void CentreLine(const FFGClearanceData& Entry, FVector& OutStart, FVector& OutEnd)
 	{
-		const FVector Axis = (End - Start).GetSafeNormal();
-		return !Axis.IsZero() && Axis.GetAbsMax() < AxisAlignedDot;
+		const FBox& Box = Entry.ClearanceBox;
+		const FVector Size = Box.GetSize();
+		const int32 Axis = Size.Z >= Size.X && Size.Z >= Size.Y ? 2 : Size.X >= Size.Y ? 0 : 1;
+		FVector Start = Box.GetCenter();
+		FVector End = Start;
+		Start[Axis] = Box.Min[Axis];
+		End[Axis] = Box.Max[Axis];
+		OutStart = Entry.RelativeTransform.TransformPosition(Start);
+		OutEnd = Entry.RelativeTransform.TransformPosition(End);
 	}
 
-	// Recomputes the bounds BeginPlay just stored, with diagonal beams counted by their centre line. Leaves the game's
+	// Recomputes the bounds BeginPlay just stored, with centred edge pieces counted by their centre line. Leaves the game's
 	// bounds when nothing changes or the clearance data can't be matched to its buildings.
 	void ApplyCentreLineBounds(AFGBlueprintHologram* Hologram)
 	{
@@ -82,8 +99,8 @@ namespace
 		// LoadBlueprintToOtherWorld appends each blueprint-world building's clearance data in this order.
 		const TArray<FFGClearanceData>& Clearance = FBoundsAccess::Clearance(Hologram);
 		const TArray<AFGBuildable*>& Buildables = Subsystem->GetBlueprintWorldBuildables();
-		TArray<bool> IsBeamEntry;
-		IsBeamEntry.Reserve(Clearance.Num());
+		TArray<bool> IsEdgeEntry;
+		IsEdgeEntry.Reserve(Clearance.Num());
 		TArray<FFGClearanceData> Scratch;
 		for (const AFGBuildable* Buildable : Buildables)
 		{
@@ -95,23 +112,23 @@ namespace
 			}
 			Scratch.Reset();
 			Buildable->GetClearanceData_Implementation(Scratch);
-			const bool bBeam = Buildable->IsA<AFGBuildableBeam>();
+			const bool bEdgePiece = IsCentredEdgePiece(Buildable);
 			for (int32 Index = 0; Index < Scratch.Num(); ++Index)
 			{
-				IsBeamEntry.Add(bBeam);
+				IsEdgeEntry.Add(bEdgePiece);
 			}
 		}
-		if (IsBeamEntry.Num() != Clearance.Num())
+		if (IsEdgeEntry.Num() != Clearance.Num())
 		{
 			UE_LOG(LogBetterBlueprinters, Warning,
 				TEXT("Blueprint %s bounds: %d clearance boxes but its %d buildings give %d, game bounds kept"),
-				*Hologram->mBlueprintDescName, Clearance.Num(), Buildables.Num(), IsBeamEntry.Num());
+				*Hologram->mBlueprintDescName, Clearance.Num(), Buildables.Num(), IsEdgeEntry.Num());
 			return;
 		}
 
 		FBox GameUnion(ForceInit);
 		FBox CentreLineUnion(ForceInit);
-		int32 DiagonalBoxes = 0;
+		int32 EdgeBoxes = 0;
 		for (int32 Index = 0; Index < Clearance.Num(); ++Index)
 		{
 			const FFGClearanceData& Entry = Clearance[Index];
@@ -121,21 +138,18 @@ namespace
 			}
 			const FBox Box = Entry.GetTransformedClearanceBox();
 			GameUnion += Box;
-			if (IsBeamEntry[Index])
+			if (IsEdgeEntry[Index])
 			{
 				FVector Start, End;
-				BeamCentreLine(Entry, Start, End);
-				if (IsDiagonal(Start, End))
-				{
-					CentreLineUnion += Start;
-					CentreLineUnion += End;
-					++DiagonalBoxes;
-					continue;
-				}
+				CentreLine(Entry, Start, End);
+				CentreLineUnion += Start;
+				CentreLineUnion += End;
+				++EdgeBoxes;
+				continue;
 			}
 			CentreLineUnion += Box;
 		}
-		if (DiagonalBoxes == 0 || !GameUnion.IsValid)
+		if (EdgeBoxes == 0 || !GameUnion.IsValid)
 		{
 			return;
 		}
@@ -154,8 +168,8 @@ namespace
 		const FVector OldSize = Bounds.GetSize();
 		const FVector NewSize = NewBounds.GetSize();
 		UE_LOG(LogBetterBlueprinters, Log,
-			TEXT("Blueprint %s bounds: %d diagonal beam boxes counted by centre line, %.0fx%.0fx%.0f cm -> %.0fx%.0fx%.0f cm"),
-			*Hologram->mBlueprintDescName, DiagonalBoxes, OldSize.X, OldSize.Y, OldSize.Z, NewSize.X, NewSize.Y, NewSize.Z);
+			TEXT("Blueprint %s bounds: %d edge-piece boxes counted by centre line, %.0fx%.0fx%.0f cm -> %.0fx%.0fx%.0f cm"),
+			*Hologram->mBlueprintDescName, EdgeBoxes, OldSize.X, OldSize.Y, OldSize.Z, NewSize.X, NewSize.Y, NewSize.Z);
 		UE_LOG(LogBetterBlueprinters, Verbose, TEXT("Blueprint %s bounds: %s -> %s"), *Hologram->mBlueprintDescName,
 			*Bounds.ToString(), *NewBounds.ToString());
 		Bounds = NewBounds;
