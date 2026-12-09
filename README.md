@@ -7,6 +7,7 @@ Satisfactory mod (SML) for the Blueprint Designer:
 - Optional buffer zone around each designer: buildings in it count as inside and are saved into the blueprint.
 - Blueprints smaller than the designer load into it, lined up with its floor grid.
 - Scaled buildings (Infinite Nudge) keep their scale in blueprints.
+- Diagonal beams count for a blueprint's box by their centre line, so tiled blueprints meet without gaps.
 
 - How it works and the reverse-engineered game behaviour: [Docs/Architecture.md](Docs/Architecture.md)
 - Logs: [Docs/Debugging.md](Docs/Debugging.md)

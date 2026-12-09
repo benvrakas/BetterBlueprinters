@@ -36,6 +36,14 @@ in the saved file, in the hologram, when you build it and when you load it back 
 saves every blueprint building at normal size. Blueprints without scaled buildings are saved exactly as before, and
 a scaled blueprint still loads without this mod, just at normal size.
 
+### Diagonal beams don't widen the blueprint
+
+A beam built in diagonal mode has square corners that stick past the line it follows, for example past the top of the
+walls it braces. The game made the blueprint's box big enough for those corners, so tiled copies snapped with a gap.
+With this mod a diagonal beam counts for the blueprint's box by its **centre line**, so walls in tiled copies meet.
+Straight beams count in full as before. This applies to blueprints placed after installing; ones already built keep
+their box.
+
 ### Multiplayer
 
 Install it on the host or dedicated server and on every player's game. The host's or server's buffer zone applies to

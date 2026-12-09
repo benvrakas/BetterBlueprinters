@@ -53,6 +53,25 @@ and path strings, flags), `NeedTransform`, the transform as `FTransform3f` (rota
 Normal save games keep a building's scale; only blueprints drop it. Infinite Nudge scales a building by scaling its
 hologram actor, which the building inherits.
 
+### Blueprint bounds
+`AFGBlueprintHologram::BeginPlay` calls `LoadBlueprintToOtherWorld`, which appends the clearance data of every
+building in `AFGBlueprintSubsystem::mBlueprintWorldBuildables`, in that order, to the hologram's `mClearanceData`
+(each entry's transform moved into hologram space). BeginPlay then builds `mLocalBounds`:
+
+- union of every valid entry's `ClearanceBox.TransformBy(RelativeTransform)`;
+- `Min.Z` set to 0;
+- each horizontal half size `h` becomes `h > 50 ? ceil((h − 30) / 100) · 100 : 50` (cm); the height is kept;
+- the centre is rounded to the nearest metre (`floor((min + max) / 200 + 0.5) · 100`);
+- the result is moved back to `Min.Z = 0`.
+
+It then calls `AlignBuildableRootWithBounds` (its only caller). Everything after that reads `mLocalBounds`: the root
+alignment, the bounds mesh, snapping to placed blueprints (`TrySnapToActor`), and `Construct`, which copies it into the
+placed `AFGBlueprintProxy` (saved and replicated).
+
+A beam's clearance box (`AFGBuildableBeam::GetBeamClearanceData`) is its class box scaled along local Z by
+length / `mLength`: a beam runs along its clearance box's Z axis. A beam built in diagonal mode therefore has a
+clearance box whose corners reach past the line the beam follows.
+
 ## The mod's rules
 
 One test decides everything: **a building belongs to a designer if its location is inside the designer box, widened
@@ -91,6 +110,18 @@ Building scale (`BBRBlueprintScale.cpp`): **a blueprint building keeps the scale
   spawned actor's own (deferred spawning registers no other actor in between); that call gets the scale multiplied
   in. Construction then builds the actor at its scale. The pending scale is dropped when the record is done, so an
   actor found instead of spawned doesn't pass it on.
+
+Blueprint bounds (`BBRBlueprintBounds.cpp`): **a diagonal beam counts for the blueprint's box by its centre line.**
+
+- Hook before `AlignBuildableRootWithBounds`: gets the clearance data of each blueprint-world building again to know
+  which `mClearanceData` entries are beams. A beam entry whose box Z axis, in hologram space, is off every axis
+  (largest component below 0.9999) is diagonal; its centre line (the box's Z axis through the box centre) goes into
+  the union instead of its box. All other entries go in as boxes, and the game's rounding is applied.
+- Self-check first: the union of all boxes with the same rounding must equal the game's `mLocalBounds`, and the entry
+  count must equal the buildings' total; otherwise the game's bounds stay and a warning is logged.
+- Beams along an axis keep their full box (a beam lying on top of a wall row would otherwise make tiles overlap by
+  half a beam). Clearance checks are unchanged; only the box used for size, snapping and spacing changes.
+- Blueprint proxies placed before keep the bounds they were built with.
 
 ## Settings in multiplayer
 

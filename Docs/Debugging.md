@@ -15,6 +15,10 @@ server: `FactoryGame/Saved/Logs/FactoryGame.log`).
 - `Loaded <blueprint> for the hologram|into a designer|into the world: N of M buildings scaled`: a load that gave N
   buildings their saved scale. The hologram preview loads on the placing player's game, building and designer loads
   on the server.
+- `Blueprint bounds hooks installed` at startup.
+- `Blueprint <name> bounds: N diagonal beam boxes counted by centre line, AxBxC cm -> DxExF cm`: the hologram's box
+  was changed (placing player's game and server). Warnings `... game bounds kept` name why the game's box was kept
+  (clearance boxes don't match the buildings, or the game's rounding changed). Detailed log adds the old and new box.
 - Warnings `Blueprint save uses archive ...`, `Blueprint load uses archive ...` or `Blueprint actor record has an
   unexpected layout ...`: the game's blueprint format changed; scale is left out instead of written in the wrong
   place.
@@ -45,3 +49,6 @@ scaled building.
 - Infinite Nudge: scale a foundation, a wall and a machine in a designer (one uniform, one on a single axis); save the
   blueprint. Its hologram shows them scaled; built, they keep the scale (also after a save and reload of the game);
   loaded back into a designer, too. An unscaled blueprint behaves as before.
+- Diagonal beams: walls with a diagonal beam whose centre line ends on the wall top and whose corner sticks out; save
+  it. The blueprint's box ends at the wall top and sides, and the next copy snaps against it with the walls touching.
+  A blueprint with only straight beams has the same box as without the mod.

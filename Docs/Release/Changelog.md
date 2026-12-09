@@ -1,3 +1,9 @@
+# 1.2.0
+
+- Diagonal beams count for a blueprint's box by their centre line instead of their full width, so tiled blueprints
+  with diagonal beams meet edge to edge instead of snapping with a gap. Straight beams are unchanged. Blueprints
+  already built keep their box. Suggested by Zambie.
+
 # 1.1.1
 
 - Fixed a crash at game start in 1.1.0 (client and server).
