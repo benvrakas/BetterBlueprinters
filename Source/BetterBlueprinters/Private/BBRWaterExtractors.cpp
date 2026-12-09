@@ -16,10 +16,11 @@ namespace
 {
 	// Protected members and base-class calls of the water extractor hologram.
 	using FConfigureActorMethod = void (AFGResourceExtractorHologram::*)(AFGBuildable*) const;
+	using FConfigureActorFunction = void (*)(const AFGResourceExtractorHologram*, AFGBuildable*);
 
 	struct FWaterHologramAccess : AFGWaterPumpHologram
 	{
-		static constexpr FConfigureActorMethod ConfigureActorMethod = &FWaterHologramAccess::ConfigureActor;
+		static FConfigureActorMethod ConfigureActorMethod() { return &FWaterHologramAccess::ConfigureActor; }
 
 		static bool& CanBePlacedInDesigner(AFGHologram* Hologram)
 		{
@@ -60,6 +61,22 @@ namespace
 	constexpr double DepthBoxMinHalfCm = 10.0;
 
 	bool bWaterHooksInstalled = false;
+	FConfigureActorFunction GOriginalConfigureActor = nullptr;
+
+	// The game requires the snapped water when configuring the built extractor (check, crashes); a designer
+	// extractor has none, so it gets only the building setup. A blueprint-built extractor finds its water itself in
+	// BeginPlay (TryFindMissingResource).
+	void ConfigureExtractorActor(const AFGResourceExtractorHologram* Self, AFGBuildable* Buildable)
+	{
+		if (!Self->IsA<AFGWaterPumpHologram>()
+			|| FWaterHologramAccess::SnappedResource(const_cast<AFGResourceExtractorHologram*>(Self)).GetObject())
+		{
+			GOriginalConfigureActor(Self, Buildable);
+			return;
+		}
+		FWaterHologramAccess::BuildableConfigureActor(Self, Buildable);
+		UE_LOG(LogBetterBlueprinters, Verbose, TEXT("Built %s without water (Blueprint Designer)"), *GetNameSafe(Buildable));
+	}
 
 	// Last logged water decision of a blueprint hologram, so the Detailed log gets one line per change.
 	TWeakObjectPtr<const AFGBlueprintHologram> GLastWaterHologram;
@@ -264,22 +281,11 @@ void FBBRWaterExtractors::InstallHooks()
 		FWaterHologramAccess::BuildableCheckValidPlacement(Self);
 	});
 
-	// The game requires the snapped water when configuring the built extractor (check, crashes); a designer
-	// extractor has none, so it gets only the building setup. A blueprint-built extractor finds its water itself in
-	// BeginPlay (TryFindMissingResource).
-	using FConfigureActorHook = HookInvoker<FConfigureActorMethod, FWaterHologramAccess::ConfigureActorMethod>;
-	FConfigureActorHook::InstallHook(TEXT("AFGResourceExtractorHologram::ConfigureActor"), GetDefault<AFGWaterPumpHologram>());
-	FConfigureActorHook::AddHandlerBefore([](auto& Scope, const AFGResourceExtractorHologram* Self, AFGBuildable* Buildable)
-	{
-		if (!Self->IsA<AFGWaterPumpHologram>()
-			|| FWaterHologramAccess::SnappedResource(const_cast<AFGResourceExtractorHologram*>(Self)).GetObject())
-		{
-			return;
-		}
-		Scope.Cancel();
-		FWaterHologramAccess::BuildableConfigureActor(Self, Buildable);
-		UE_LOG(LogBetterBlueprinters, Verbose, TEXT("Built %s without water (Blueprint Designer)"), *GetNameSafe(Buildable));
-	});
+	// ConfigureActor is protected, so the SML macros can't name it; the hook is registered directly, the water
+	// extractor hologram's default object resolving the virtual call.
+	FNativeHookManagerInternal::RegisterHookFunction(TEXT("AFGResourceExtractorHologram::ConfigureActor"),
+		ConvertFunctionPointer(FWaterHologramAccess::ConfigureActorMethod()), GetDefault<AFGWaterPumpHologram>(),
+		reinterpret_cast<void*>(&ConfigureExtractorActor), reinterpret_cast<void**>(&GOriginalConfigureActor));
 
 	SUBSCRIBE_UOBJECT_METHOD_AFTER(AFGBlueprintHologram, PostHologramPlacement, [](AFGBlueprintHologram* Self,
 		const FHitResult& HitResult, bool bCallForChildren)
