@@ -15,9 +15,11 @@
 namespace
 {
 	// Protected members and base-class calls of the water extractor hologram.
+	using FConfigureActorMethod = void (AFGResourceExtractorHologram::*)(AFGBuildable*) const;
+
 	struct FWaterHologramAccess : AFGWaterPumpHologram
 	{
-		using AFGResourceExtractorHologram::ConfigureActor;
+		static constexpr FConfigureActorMethod ConfigureActorMethod = &FWaterHologramAccess::ConfigureActor;
 
 		static bool& CanBePlacedInDesigner(AFGHologram* Hologram)
 		{
@@ -265,8 +267,9 @@ void FBBRWaterExtractors::InstallHooks()
 	// The game requires the snapped water when configuring the built extractor (check, crashes); a designer
 	// extractor has none, so it gets only the building setup. A blueprint-built extractor finds its water itself in
 	// BeginPlay (TryFindMissingResource).
-	SUBSCRIBE_METHOD_VIRTUAL(FWaterHologramAccess::ConfigureActor, GetDefault<AFGWaterPumpHologram>(),
-		[](auto& Scope, const AFGResourceExtractorHologram* Self, AFGBuildable* Buildable)
+	using FConfigureActorHook = HookInvoker<FConfigureActorMethod, FWaterHologramAccess::ConfigureActorMethod>;
+	FConfigureActorHook::InstallHook(TEXT("AFGResourceExtractorHologram::ConfigureActor"), GetDefault<AFGWaterPumpHologram>());
+	FConfigureActorHook::AddHandlerBefore([](auto& Scope, const AFGResourceExtractorHologram* Self, AFGBuildable* Buildable)
 	{
 		if (!Self->IsA<AFGWaterPumpHologram>()
 			|| FWaterHologramAccess::SnappedResource(const_cast<AFGResourceExtractorHologram*>(Self)).GetObject())
